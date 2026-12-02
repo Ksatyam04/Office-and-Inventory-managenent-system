@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f2e9">
+  <meta name="description" content="Explore inventory and stock movements using fictional office supplies.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Office &amp; Inventory Management · Stock register</title>
+  <link rel="stylesheet" href="inventory.css">
+  <script type="module" src="desk.mjs"></script>
+</head>
+<body>
+  <main>
+    <header class="masthead">
+      <p>Office &amp; Inventory Management</p>
+      <span>Interactive demo</span>
+    </header>
+    <div class="intro">
+      <h1>Stock register</h1>
+      <p>Record incoming supplies or a stock issue. The register updates quantities and reorder status as you go.</p>
+    </div>
+    <div class="layout">
+      <section class="register" aria-labelledby="register-title">
+        <div class="register-header">
+          <h2 id="register-title">On hand</h2>
+          <div><label for="find" class="sr-only">Filter stock</label><input type="search" id="find" placeholder="Filter by item, code or category"></div>
+        </div>
+        <div class="table-box" tabindex="0" role="region" aria-label="Stock quantities">
+          <table>
+            <thead><tr><th scope="col">Item</th><th scope="col">Qty</th><th scope="col">Status</th></tr></thead>
+            <tbody id="stock"></tbody>
+          </table>
+        </div>
+        <p id="match-note" role="status"></p>
+      </section>
+      <section class="move" aria-labelledby="move-title">
+        <h2 id="move-title">Record a movement</h2>
+        <form id="movement">
+          <label for="item">Stock item</label>
+          <select id="item"></select>
+          <div class="movement-fields">
+            <div><label for="direction">Movement</label><select id="direction"><option value="out">Stock out</option><option value="in">Stock in</option></select></div>
+            <div><label for="units">Units</label><input id="units" type="number" min="1" max="999" step="1" value="1" required></div>
+          </div>
+          <button type="submit">Apply movement</button>
+          <p id="notice" role="status"></p>
+        </form>
+        <p class="scope">Fictional supplies. This demo resets when the page reloads.</p>
+      </section>
+      <section class="journal" aria-labelledby="journal-title">
+        <h2 id="journal-title">Recent movements</h2>
+        <p id="empty">Movements appear here once applied.</p>
+        <ol id="journal"></ol>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

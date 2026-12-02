@@ -1,0 +1,31 @@
+const fixture = [
+  ['BX-104', 'Archive boxes', 'Storage', 18, 10],
+  ['CL-208', 'Clipboard packs', 'Desk supplies', 7, 8],
+  ['LB-315', 'Box label rolls', 'Packaging', 32, 12],
+  ['PC-429', 'Packing cards', 'Packaging', 0, 6],
+  ['PP-507', 'Printer paper', 'Desk supplies', 26, 10],
+];
+
+export const stockFixture = () => fixture.map(([sku, name, category, quantity, reorderAt]) =>
+  ({ sku, name, category, quantity, reorderAt }));
+
+export function stockStatus(record) {
+  if (record.quantity === 0) return 'Out of stock';
+  return record.quantity <= record.reorderAt ? 'Reorder' : 'In stock';
+}
+
+export function recordMovement(stock, { sku, direction, units }) {
+  const item = stock.find(record => record.sku === sku);
+  if (!item) throw new RangeError('Choose a stock item.');
+  if (!['in', 'out'].includes(direction)) throw new RangeError('Choose stock in or stock out.');
+  if (!Number.isSafeInteger(units) || units < 1 || units > 999) {
+    throw new RangeError('Enter a whole number from 1 to 999.');
+  }
+  const quantity = item.quantity + (direction === 'in' ? units : -units);
+  if (quantity < 0) throw new RangeError(`Only ${item.quantity} units are on hand. Enter a smaller stock-out movement.`);
+  if (quantity > 9999) throw new RangeError('The resulting stock exceeds the demo limit of 9,999 units.');
+  return {
+    stock: stock.map(record => record === item ? { ...record, quantity } : record),
+    movement: { sku, name: item.name, direction, units, quantity },
+  };
+}
