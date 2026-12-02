@@ -9,7 +9,9 @@ let bytes = 0;
 for (const name of files) {
   const content = await readFile(new URL(name, root), 'utf8');
   bytes += Buffer.byteLength(content);
-  assert.doesNotMatch(content, /\b(?:https?:\/\/|localStorage|sessionStorage|getUserMedia|XMLHttpRequest|fetch\()/);
+  const storageAccess = content.match(/\b(?:localStorage|sessionStorage)\b/g) ?? [];
+  assert.deepEqual(storageAccess, name === 'desk.mjs' ? ['localStorage'] : []);
+  assert.doesNotMatch(content, /\b(?:https?:\/\/|getUserMedia|XMLHttpRequest|fetch\()/);
 }
 const html = await readFile(new URL('index.html', root), 'utf8');
 assert.match(html, /Content-Security-Policy.+connect-src 'none'/);

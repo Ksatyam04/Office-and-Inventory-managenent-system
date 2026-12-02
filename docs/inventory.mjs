@@ -29,3 +29,25 @@ export function recordMovement(stock, { sku, direction, units }) {
     movement: { sku, name: item.name, direction, units, quantity },
   };
 }
+
+export function readRegister(saved) {
+  let stock = stockFixture();
+  const movements = [];
+  if (saved === null) return { stock, movements };
+
+  const data = JSON.parse(saved);
+  if (data?.version !== 1 || !Array.isArray(data.movements) || Object.keys(data).length !== 2) {
+    throw new TypeError('Invalid register format.');
+  }
+  for (const entry of data.movements) {
+    if (!entry || Object.keys(entry).length !== 3) throw new TypeError('Invalid movement format.');
+    const result = recordMovement(stock, entry);
+    stock = result.stock;
+    movements.push(result.movement);
+  }
+  return { stock, movements };
+}
+
+export function serializeRegister(movements) {
+  return JSON.stringify({ version: 1, movements: movements.map(({ sku, direction, units }) => ({ sku, direction, units })) });
+}

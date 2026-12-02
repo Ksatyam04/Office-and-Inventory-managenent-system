@@ -29,9 +29,11 @@ input, select { border: 1px solid #a89a85; border-radius: 0; background: #fffdf5
 button { background: #644733; color: #fff9ed; padding: .45rem .8rem; border: 0; cursor: pointer; }
 button:hover { background: #4e3424; }
 :focus-visible { outline: 2px solid #7a4829; outline-offset: 2px; }
-#notice, .scope, #match-note { font-size: .88rem; }
+#notice, #storage-notice, .scope, #match-note { font-size: .88rem; }
 #match-note { padding: 0 1.05rem; }
-#notice:empty, #match-note:empty { display: none; }
+#notice:empty, #storage-notice:empty { margin: 0; }
+#match-note:empty { display: none; }
+#storage-notice:not(:empty) { border-left: 3px solid #8c382b; background: #f7e7dc; color: #702c20; padding: .5rem .65rem; }
 .journal { grid-column: 1 / -1; }
 .journal p { color: #5e5549; margin: 0; }
 .journal ol { list-style: none; margin: 0; padding: 0; }

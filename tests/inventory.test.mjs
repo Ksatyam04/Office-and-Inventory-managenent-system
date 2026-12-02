@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { stockFixture, recordMovement, stockStatus } from '../docs/inventory.mjs';
+import { readRegister, recordMovement, serializeRegister, stockFixture, stockStatus } from '../docs/inventory.mjs';
 
 test('records real stock changes and recalculates status without mutating the source', () => {
   const before = stockFixture();
@@ -21,4 +21,40 @@ test('prevents negative inventory and invalid movements', () => {
     assert.throws(() => recordMovement(stock, { sku: 'BX-104', direction: 'in', units }), /Enter a whole number/);
   }
   assert.throws(() => recordMovement(stock, { sku: 'bad', direction: 'in', units: 1 }), /Choose a stock item/);
+});
+
+test('replays the entire saved journal through the stock rules', () => {
+  const opening = readRegister(null);
+  assert.deepEqual(opening, { stock: stockFixture(), movements: [] });
+  let stock = opening.stock;
+  const movements = [];
+  for (let i = 0; i < 10; i += 1) {
+    const result = recordMovement(stock, { sku: 'BX-104', direction: 'in', units: 1 });
+    stock = result.stock;
+    movements.push(result.movement);
+  }
+  const issue = recordMovement(stock, { sku: 'BX-104', direction: 'out', units: 23 });
+  movements.push(issue.movement);
+  const saved = serializeRegister(movements);
+  assert.deepEqual(JSON.parse(saved).movements.at(-1), { sku: 'BX-104', direction: 'out', units: 23 });
+  assert.deepEqual(readRegister(saved), { stock: issue.stock, movements });
+  assert.equal(stockStatus(readRegister(saved).stock[0]), 'Reorder');
+});
+
+test('rejects malformed, unsupported and invalid saved movements', () => {
+  assert.throws(() => readRegister('{'), SyntaxError);
+  for (const data of [null, { version: 2, movements: [] }, { version: 1, movements: {} }]) {
+    assert.throws(() => readRegister(JSON.stringify(data)), /Invalid register format/);
+  }
+  const receipt = { sku: 'BX-104', direction: 'in', units: 3 };
+  for (const [entry, error] of [
+    [null, /Invalid movement format/],
+    [{ ...receipt, quantity: 10 }, /Invalid movement format/],
+    [{ ...receipt, sku: 'missing' }, /Choose a stock item/],
+    [{ ...receipt, direction: 'return' }, /Choose stock in or stock out/],
+    [{ ...receipt, units: 0 }, /Enter a whole number/],
+    [{ ...receipt, direction: 'out', units: 22 }, /Only 21 units/],
+  ]) {
+    assert.throws(() => readRegister(JSON.stringify({ version: 1, movements: [receipt, entry] })), error);
+  }
 });

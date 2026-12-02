@@ -24,7 +24,7 @@
       <section class="register" aria-labelledby="register-title">
         <div class="register-header">
           <h2 id="register-title">On hand</h2>
-          <div><label for="find" class="sr-only">Filter stock</label><input type="search" id="find" placeholder="Filter by item, code or category"></div>
+          <div><label for="find" class="sr-only">Filter stock</label><input type="search" id="find" placeholder="Item, code or category"></div>
         </div>
         <div class="table-box" tabindex="0" role="region" aria-label="Stock quantities">
           <table>
@@ -45,8 +45,9 @@
           </div>
           <button type="submit">Apply movement</button>
           <p id="notice" role="status"></p>
+          <p id="storage-notice" role="alert"></p>
         </form>
-        <p class="scope">Fictional supplies. This demo resets when the page reloads.</p>
+        <p class="scope">Fictional supplies. Movements are saved in this browser.</p>
       </section>
       <section class="journal" aria-labelledby="journal-title">
         <h2 id="journal-title">Recent movements</h2>

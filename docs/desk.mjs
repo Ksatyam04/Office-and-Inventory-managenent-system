@@ -1,8 +1,10 @@
-import { recordMovement, stockFixture, stockStatus } from './inventory.mjs';
+import { readRegister, recordMovement, serializeRegister, stockStatus } from './inventory.mjs';
 
 const get = id => document.getElementById(id);
-let stock = stockFixture();
-const entries = [];
+const storageKey = 'office-inventory.register.v1';
+const browserStorage = () => window.localStorage;
+let register = readRegister(null);
+let saving = false;
 
 function element(tag, text, css) {
   const result = document.createElement(tag);
@@ -11,11 +13,11 @@ function element(tag, text, css) {
   return result;
 }
 
-for (const item of stock) get('item').append(new Option(item.name, item.sku));
+for (const item of register.stock) get('item').append(new Option(item.name, item.sku));
 
 function renderStock(filter) {
   const search = filter.trim().toLowerCase();
-  const visible = stock.filter(item => [item.name, item.sku, item.category].join(' ').toLowerCase().includes(search));
+  const visible = register.stock.filter(item => [item.name, item.sku, item.category].join(' ').toLowerCase().includes(search));
   get('stock').replaceChildren(...visible.map(item => {
     const row = document.createElement('tr');
     const title = element('th', item.name);
@@ -28,26 +30,87 @@ function renderStock(filter) {
   get('match-note').textContent = visible.length ? '' : 'No stock items match your filter.';
 }
 
-get('find').addEventListener('input', event => renderStock(event.target.value));
-get('movement').addEventListener('submit', event => {
-  event.preventDefault();
-  try {
-    const result = recordMovement(stock, {
-      sku: get('item').value, direction: get('direction').value, units: get('units').valueAsNumber,
-    });
-    stock = result.stock;
-    const { name, direction, units, quantity } = result.movement;
-    const description = `${direction === 'in' ? 'Stock in' : 'Stock out'} · ${units} units · ${quantity} now on hand`;
+function renderRegister() {
+  renderStock(get('find').value);
+  const entries = register.movements.slice(-8).reverse().map(({ name, direction, units, quantity }) => {
+    const label = direction === 'in' ? 'Stock in' : 'Stock out';
+    const unitLabel = units === 1 ? 'unit' : 'units';
+    const description = `${label} · ${units} ${unitLabel} · ${quantity} on hand`;
     const entry = element('li', '');
     entry.append(element('strong', name), element('span', description));
-    entries.unshift(entry);
-    if (entries.length > 8) entries.pop();
-    get('journal').replaceChildren(...entries);
-    get('empty').hidden = true;
-    get('notice').textContent = `${name} updated. ${quantity} on hand.`;
-    renderStock(get('find').value);
+    return entry;
+  });
+  get('journal').replaceChildren(...entries);
+  get('empty').hidden = entries.length > 0;
+}
+
+function refreshRegister() {
+  const storageNotice = get('storage-notice');
+  let saved;
+  try {
+    saved = browserStorage().getItem(storageKey);
+  } catch {
+    storageNotice.textContent = 'Browser storage could not be read. Movements cannot be saved until storage is available.';
+    return false;
+  }
+  try {
+    register = readRegister(saved);
+  } catch {
+    const quantities = register.movements.length ? 'the last valid quantities' : 'the opening quantities';
+    storageNotice.textContent = `Saved movements could not be read. Showing ${quantities}. Saving is paused to protect the saved data.`;
+    return false;
+  }
+  storageNotice.textContent = '';
+  renderRegister();
+  return true;
+}
+
+function applyMovement(input) {
+  if (!refreshRegister()) return;
+
+  const notice = get('notice');
+  let result;
+  try {
+    result = recordMovement(register.stock, input);
   } catch (error) {
-    get('notice').textContent = error.message;
+    notice.textContent = error.message;
+    return;
+  }
+
+  const movements = [...register.movements, result.movement];
+  try {
+    browserStorage().setItem(storageKey, serializeRegister(movements));
+  } catch {
+    get('storage-notice').textContent = 'The movement could not be saved. Check browser storage and try again.';
+    return;
+  }
+
+  register = { stock: result.stock, movements };
+  const { name, quantity } = result.movement;
+  notice.textContent = `${name} updated. ${quantity} on hand.`;
+  renderRegister();
+}
+
+get('find').addEventListener('input', event => renderStock(event.target.value));
+get('movement').addEventListener('submit', async event => {
+  event.preventDefault();
+  if (saving) return;
+  get('notice').textContent = '';
+  const input = {
+    sku: get('item').value, direction: get('direction').value, units: get('units').valueAsNumber,
+  };
+  saving = true;
+  try {
+    // Read, validate and save under the same lock across tabs.
+    await navigator.locks.request(storageKey, () => applyMovement(input));
+  } catch {
+    get('storage-notice').textContent = 'The register could not open a safe save session. Try again in a browser with Web Locks on HTTPS or localhost.';
+  } finally {
+    saving = false;
   }
 });
-renderStock('');
+
+window.addEventListener('storage', event => {
+  if (event.key === storageKey || event.key === null) refreshRegister();
+});
+if (!refreshRegister()) renderRegister();
