@@ -14,12 +14,17 @@
   <main>
     <header class="masthead">
       <p>Office &amp; Inventory Management</p>
-      <span>Interactive demo</span>
+      <span>Browser demo</span>
     </header>
     <div class="intro">
       <h1>Stock register</h1>
       <p>Record incoming supplies or a stock issue. The register updates quantities and reorder status as you go.</p>
     </div>
+    <dl class="stock-summary" aria-label="Register totals">
+      <div><dt>Units on hand</dt><dd id="total-units">—</dd></div>
+      <div><dt>Items at reorder point</dt><dd id="total-reorder">—</dd></div>
+      <div><dt>Saved movements</dt><dd id="total-movements">—</dd></div>
+    </dl>
     <div class="layout">
       <section class="register" aria-labelledby="register-title">
         <div class="register-header">

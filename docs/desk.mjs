@@ -32,6 +32,9 @@ function renderStock(filter) {
 
 function renderRegister() {
   renderStock(get('find').value);
+  get('total-units').textContent = register.stock.reduce((total, item) => total + item.quantity, 0);
+  get('total-reorder').textContent = register.stock.filter(item => item.quantity <= item.reorderAt).length;
+  get('total-movements').textContent = register.movements.length;
   const entries = register.movements.slice(-8).reverse().map(({ name, direction, units, quantity }) => {
     const label = direction === 'in' ? 'Stock in' : 'Stock out';
     const unitLabel = units === 1 ? 'unit' : 'units';
