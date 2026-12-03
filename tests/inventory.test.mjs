@@ -1,6 +1,15 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { readRegister, recordMovement, serializeRegister, stockFixture, stockStatus } from '../docs/inventory.mjs';
+import { movementCsv, readRegister, recordMovement, serializeRegister, stockFixture, stockStatus } from '../docs/inventory.mjs';
+
+test('exports the most recent 200 verified movements in chronological order', () => {
+  const saved = serializeRegister(Array.from({ length: 201 }, () => ({ sku: 'BX-104', direction: 'in', units: 1 })));
+  const lines = movementCsv(readRegister(saved).movements).trimEnd().split('\r\n');
+  assert.equal(lines.length, 201);
+  assert.equal(lines[0], 'sku,direction,units,quantity_after');
+  assert.equal(lines[1], 'BX-104,in,1,20');
+  assert.equal(lines.at(-1), 'BX-104,in,1,219');
+});
 
 test('records real stock changes and recalculates status without mutating the source', () => {
   const before = stockFixture();

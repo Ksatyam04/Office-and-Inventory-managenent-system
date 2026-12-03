@@ -19,6 +19,10 @@
     <div class="intro">
       <h1>Stock register</h1>
       <p>Record incoming supplies or a stock issue. The register updates quantities and reorder status as you go.</p>
+      <nav class="register-actions" aria-label="Stock register actions">
+        <a href="#move-title">Record stock in or out</a>
+        <a href="#journal-title">Review movement history</a>
+      </nav>
     </div>
     <dl class="stock-summary" aria-label="Register totals">
       <div><dt>Units on hand</dt><dd id="total-units">—</dd></div>
@@ -40,22 +44,28 @@
         <p id="match-note" role="status"></p>
       </section>
       <section class="move" aria-labelledby="move-title">
-        <h2 id="move-title">Record a movement</h2>
+        <h2 id="move-title" tabindex="-1">Record a movement</h2>
         <form id="movement">
           <label for="item">Stock item</label>
           <select id="item"></select>
+          <p id="item-balance" class="scope"></p>
           <div class="movement-fields">
             <div><label for="direction">Movement</label><select id="direction"><option value="out">Stock out</option><option value="in">Stock in</option></select></div>
             <div><label for="units">Units</label><input id="units" type="number" min="1" max="999" step="1" value="1" required></div>
           </div>
-          <button type="submit">Apply movement</button>
+          <button type="submit" id="save-movement">Apply movement</button>
           <p id="notice" role="status"></p>
           <p id="storage-notice" role="alert"></p>
         </form>
         <p class="scope">Fictional supplies. Movements are saved in this browser.</p>
       </section>
       <section class="journal" aria-labelledby="journal-title">
-        <h2 id="journal-title">Recent movements</h2>
+        <h2 id="journal-title" tabindex="-1">Movement history</h2>
+        <div class="history-controls">
+          <div><label for="history-item">Filter by stock item</label><select id="history-item"><option value="">All items</option></select></div>
+          <button type="button" id="export-history" disabled>Download CSV</button>
+        </div>
+        <p id="history-count" class="scope" role="status"></p>
         <p id="empty">Movements appear here once applied.</p>
         <ol id="journal"></ol>
       </section>

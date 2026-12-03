@@ -70,6 +70,13 @@ button { background: #264673; color: #fff; min-height: 44px; }
 button:hover { background: #152d51; }
 :focus-visible { outline-color: #235ab0; }
 .move { border-top: 4px solid #264673; }
+.register-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem 1rem; }
+.register-actions a { display: inline-flex; align-items: center; min-height: 44px; color: #264673; font-weight: 650; text-underline-offset: .22em; }
+.history-controls { display: flex; flex-wrap: wrap; gap: .5rem .9rem; align-items: end; margin-bottom: .75rem; }
+.history-controls select { min-width: min(13rem, 100%); min-height: 44px; }
+.history-controls button:disabled { cursor: default; opacity: .65; }
+#item-balance { margin: .4rem 0; }
+#history-count:not(:empty) { margin-block: .5rem .75rem; }
 @media (max-width: 480px) {
   .stock-summary dt { line-height: 1.18; }
   .stock-summary div { padding-block: .6rem; }

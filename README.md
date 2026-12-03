@@ -2,7 +2,7 @@
 
 The stock register shows an interactive inventory workflow in the browser. Filter fictional items, make a stock-in or stock-out movement, and follow quantities and reorder status in the journal. The simulation prevents stock from falling below zero.
 
-The register starts with five fictional items. Receipts and issues persist through reloads in the same browser profile and site origin. The journal displays the eight most recent movements. Use the register with synthetic data only.
+The register starts with five fictional items. Receipts and issues persist through reloads in the same browser profile and site origin. The movement history lets you filter by item, review the latest 20 matching movements and download up to 200 as CSV. The movement form shows the selected item's current quantity and reorder point. Use the register with synthetic data only.
 
 Try the [GitHub Pages stock register](https://ksatyam04.github.io/Office-and-Inventory-managenent-system/). The [deployment verification](DEPLOYMENT_VERIFICATION.md) records the tested revision and the receipt, issue, overdraw and reload sequence.
 
