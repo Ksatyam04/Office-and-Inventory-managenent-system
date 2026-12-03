@@ -4,13 +4,15 @@ The stock register shows an interactive inventory workflow in the browser. Filte
 
 The register starts with five fictional items. Receipts and issues persist through reloads in the same browser profile and site origin. The journal displays the eight most recent movements. Use the register with synthetic data only.
 
+Try the [GitHub Pages stock register](https://ksatyam04.github.io/Office-and-Inventory-managenent-system/). The [deployment verification](DEPLOYMENT_VERIFICATION.md) records the tested revision and the receipt, issue, overdraw and reload sequence.
+
 ## Storage and stock rules
 
-The static demo stores a versioned journal in `localStorage` under `office-inventory.register.v1`. Each saved entry contains a fixture SKU, movement direction and unit count. On load the demo replays the journal from the opening quantities through the same validation used for new entries. A movement accepts 1 to 999 whole units and keeps the resulting quantity between zero and 9,999. Browser Web Locks serialize saves across tabs for the same origin.
+GitHub Pages serves the HTML, CSS and JavaScript from `docs/` without a build step. The form calls the movement rules in `inventory.mjs` through `desk.mjs`, which stores a versioned journal in `localStorage` under `office-inventory.register.v1`. Each saved entry contains a fixture SKU, movement direction and unit count. On load the demo replays the journal from the opening quantities through the same validation used for new entries. A movement accepts 1 to 999 whole units and keeps the resulting quantity between zero and 9,999. Browser Web Locks serialize saves across tabs for the same origin.
 
 If the browser blocks or runs out of storage, the register reports the failure and keeps its last valid quantities and journal. If saved data is malformed or has an unsupported version, the register shows a warning, retains the saved value and pauses saves. A fresh load in that state displays the opening quantities. Restore a valid journal or clear this site's data to start again with the fictional stock. Clearing site data discards saved movements.
 
-The original Tkinter desktop app saves product quantities and sales records in MySQL. This static demo has browser-local storage only. Each browser profile and origin has its own register, with no shared database or account synchronization.
+The original Tkinter desktop app saves product quantities and sales records in MySQL. The browser demo has no API, account synchronization or shared MySQL integration. Each browser profile and origin has its own register, so colleagues using separate devices see independent quantities and movement histories.
 
 ## Development
 
