@@ -52,8 +52,10 @@ export function serializeRegister(movements) {
   return JSON.stringify({ version: 1, movements: movements.map(({ sku, direction, units }) => ({ sku, direction, units })) });
 }
 
+export const MOVEMENT_EXPORT_LIMIT = 200;
+
 export function movementCsv(movements) {
   // Movement fields are validated fixture identifiers, directions or whole numbers.
-  const rows = movements.slice(-200).map(({ sku, direction, units, quantity }) => [sku, direction, units, quantity].join(','));
+  const rows = movements.slice(-MOVEMENT_EXPORT_LIMIT).map(({ sku, direction, units, quantity }) => [sku, direction, units, quantity].join(','));
   return ['sku,direction,units,quantity_after', ...rows, ''].join('\r\n');
 }

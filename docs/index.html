@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f5f2e9">
+  <meta name="theme-color" content="#edf0f5">
   <meta name="description" content="Explore inventory and stock movements using fictional office supplies.">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>Office &amp; Inventory Management · Stock register</title>
@@ -63,13 +63,42 @@
         <h2 id="journal-title" tabindex="-1">Movement history</h2>
         <div class="history-controls">
           <div><label for="history-item">Filter by stock item</label><select id="history-item"><option value="">All items</option></select></div>
-          <button type="button" id="export-history" disabled>Download CSV</button>
+          <button type="button" id="export-history" aria-describedby="export-scope" disabled>Download CSV</button>
         </div>
-        <p id="history-count" class="scope" role="status"></p>
+        <p id="export-scope" class="scope"></p>
+        <p id="history-warning" role="status"></p>
+        <div class="history-summary">
+          <p id="history-count" role="status" tabindex="-1"></p>
+          <nav id="history-pages" aria-label="Movement history pages" hidden>
+            <button type="button" id="history-newer">Newer</button>
+            <button type="button" id="history-older">Older</button>
+          </nav>
+        </div>
         <p id="empty">Movements appear here once applied.</p>
-        <ol id="journal"></ol>
+        <table id="history-table" hidden>
+          <caption class="sr-only">Stock movements numbered in save order, newest first</caption>
+          <thead><tr><th scope="col">Item</th><th scope="col">Movement</th><th scope="col">On hand<br><small>Before → After</small></th></tr></thead>
+          <tbody id="journal"></tbody>
+        </table>
       </section>
     </div>
+    <dialog id="item-detail" aria-labelledby="detail-title">
+      <header class="detail-header">
+        <div><h2 id="detail-title"></h2><p id="detail-meta" class="scope"></p></div>
+        <button type="button" id="detail-close" autofocus>Close</button>
+      </header>
+      <dl class="detail-facts">
+        <div><dt>On hand</dt><dd id="detail-quantity"></dd></div>
+        <div><dt>Status</dt><dd id="detail-status"></dd></div>
+        <div><dt>Reorder point</dt><dd id="detail-reorder"></dd></div>
+        <div><dt>Opening quantity</dt><dd id="detail-opening"></dd></div>
+        <div><dt>Saved movements</dt><dd id="detail-movements"></dd></div>
+      </dl>
+      <div class="detail-actions">
+        <button type="button" id="detail-review">Review item movements</button>
+        <button type="button" id="detail-record">Record a movement</button>
+      </div>
+    </dialog>
   </main>
 </body>
 </html>

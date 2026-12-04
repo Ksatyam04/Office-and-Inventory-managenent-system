@@ -1,11 +1,17 @@
-import { movementCsv, readRegister, recordMovement, serializeRegister, stockStatus } from './inventory.mjs';
+import { MOVEMENT_EXPORT_LIMIT, movementCsv, readRegister, recordMovement, serializeRegister, stockStatus } from './inventory.mjs';
 
 const get = id => document.getElementById(id);
 const storageKey = 'office-inventory.register.v1';
 const browserStorage = () => window.localStorage;
 const canSave = typeof navigator.locks?.request === 'function';
+const historyPageSize = 20;
+const detail = get('item-detail');
 let register = readRegister(null);
+const openingQuantities = new Map(register.stock.map(item => [item.sku, item.quantity]));
+let journalReadable = false;
 let saving = false;
+let detailSku = '';
+let historyPage = 0;
 
 function element(tag, text, css) {
   const result = document.createElement(tag);
@@ -22,16 +28,44 @@ for (const item of register.stock) {
 function renderStock(filter) {
   const search = filter.trim().toLowerCase();
   const visible = register.stock.filter(item => [item.name, item.sku, item.category].join(' ').toLowerCase().includes(search));
+  const focusedSku = document.activeElement?.dataset.itemDetail;
   get('stock').replaceChildren(...visible.map(item => {
     const row = document.createElement('tr');
-    const title = element('th', item.name);
+    const title = element('th', '');
+    const open = element('button', item.name, 'item-link');
+    open.type = 'button';
+    open.dataset.itemDetail = item.sku;
+    open.setAttribute('aria-haspopup', 'dialog');
     title.scope = 'row';
-    title.append(element('small', `${item.sku} · ${item.category}`));
+    title.append(open, element('small', `${item.sku} · ${item.category}`));
     row.append(title, element('td', item.quantity, 'quantity'), element('td', stockStatus(item), 'state'));
     row.dataset.sku = item.sku;
     return row;
   }));
+  if (focusedSku) focusStockItem(focusedSku);
   get('match-note').textContent = visible.length ? '' : 'No stock items match your filter.';
+}
+
+function focusStockItem(sku) {
+  const itemButton = get('stock').querySelector(`[data-item-detail="${sku}"]`);
+  (itemButton ?? get('find')).focus({ preventScroll: true });
+}
+
+function closeDetail(nextFocus) {
+  detail.close();
+  if (nextFocus) nextFocus.focus();
+  else focusStockItem(detailSku);
+}
+
+function renderDetail() {
+  const item = register.stock.find(row => row.sku === detailSku);
+  get('detail-title').textContent = item.name;
+  get('detail-meta').textContent = `${item.sku} · ${item.category}`;
+  get('detail-quantity').textContent = item.quantity;
+  get('detail-status').textContent = stockStatus(item);
+  get('detail-reorder').textContent = item.reorderAt;
+  get('detail-opening').textContent = openingQuantities.get(item.sku);
+  get('detail-movements').textContent = register.movements.filter(movement => movement.sku === detailSku).length;
 }
 
 function renderRegister() {
@@ -41,6 +75,7 @@ function renderRegister() {
   get('total-movements').textContent = register.movements.length;
   renderBalance();
   renderHistory();
+  if (detail.open) renderDetail();
 }
 
 function renderBalance() {
@@ -50,24 +85,50 @@ function renderBalance() {
 
 function filteredMovements() {
   const sku = get('history-item').value;
-  return sku ? register.movements.filter(movement => movement.sku === sku) : register.movements;
+  const entries = register.movements.map((movement, index) => ({ ...movement, sequence: index + 1 }));
+  return sku ? entries.filter(movement => movement.sku === sku) : entries;
 }
 
 function renderHistory() {
   const movements = filteredMovements();
-  const entries = movements.slice(-20).reverse().map(({ name, direction, units, quantity }) => {
-    const label = direction === 'in' ? 'Stock in' : 'Stock out';
-    const unitLabel = units === 1 ? 'unit' : 'units';
-    const description = `${label} · ${units} ${unitLabel} · ${quantity} on hand`;
-    const entry = element('li', '');
-    entry.append(element('strong', name), element('span', description));
-    return entry;
+  const total = movements.length;
+  const lastPage = Math.max(0, Math.ceil(total / historyPageSize) - 1);
+  historyPage = Math.min(historyPage, lastPage);
+  const end = total - historyPage * historyPageSize;
+  const start = Math.max(0, end - historyPageSize);
+  const rows = movements.slice(start, end).reverse().map(({ sku, name, direction, units, quantity, sequence }) => {
+    const row = document.createElement('tr');
+    const item = element('th', name);
+    item.scope = 'row';
+    item.append(element('small', `${sku} · #${sequence}`));
+    const received = direction === 'in';
+    const change = element('td', received ? 'Stock in' : 'Stock out');
+    change.append(element('small', `${received ? '+' : '−'}${units} ${units === 1 ? 'unit' : 'units'}`));
+    const before = quantity + (received ? -units : units);
+    const balance = element('td', '', 'audit-balance');
+    balance.append(element('span', before, 'balance-before'), ' → ', element('strong', quantity));
+    row.append(item, change, balance);
+    return row;
   });
-  get('journal').replaceChildren(...entries);
-  get('empty').hidden = entries.length > 0;
-  get('empty').textContent = register.movements.length ? 'No movements match this item.' : 'Movements appear here once applied.';
-  get('history-count').textContent = movements.length ? `Showing ${entries.length} of ${movements.length}. CSV includes up to the latest 200.` : '';
-  get('export-history').disabled = !movements.length;
+  get('journal').replaceChildren(...rows);
+  get('history-table').hidden = !total;
+  get('empty').hidden = !!total;
+  get('empty').textContent = register.movements.length || get('history-item').value ? 'No saved movements for this item.' : 'Movements appear here once applied.';
+  get('history-count').textContent = total ? `Showing ${total - end + 1}–${total - start} of ${total} movements` : '';
+  get('history-pages').hidden = lastPage === 0;
+  get('history-newer').disabled = historyPage === 0;
+  get('history-older').disabled = historyPage === lastPage;
+  const exportCount = Math.min(total, MOVEMENT_EXPORT_LIMIT);
+  get('export-scope').textContent = total && journalReadable
+    ? `CSV includes ${total > exportCount ? 'the latest ' : ''}${exportCount} matching ${exportCount === 1 ? 'movement' : 'movements'}, oldest first.` : '';
+  get('history-warning').textContent = journalReadable ? '' : 'Saved history could not be read. CSV download is unavailable.';
+  get('export-history').disabled = !total || !journalReadable;
+}
+
+function changeHistoryPage(event, step) {
+  historyPage += step;
+  renderHistory();
+  if (event.currentTarget.disabled) get('history-count').focus();
 }
 
 function refreshRegister() {
@@ -76,16 +137,21 @@ function refreshRegister() {
   try {
     saved = browserStorage().getItem(storageKey);
   } catch {
+    journalReadable = false;
     storageNotice.textContent = 'Browser storage could not be read. Movements cannot be saved until storage is available.';
+    renderHistory();
     return false;
   }
   try {
     register = readRegister(saved);
   } catch {
+    journalReadable = false;
     const quantities = register.movements.length ? 'the last valid quantities' : 'the opening quantities';
     storageNotice.textContent = `Saved movements could not be read. Showing ${quantities}. Saving is paused to protect the saved data.`;
+    renderHistory();
     return false;
   }
+  journalReadable = true;
   storageNotice.textContent = canSave ? '' : 'This browser can read the register. Saving requires Web Locks on HTTPS or localhost.';
   renderRegister();
   return true;
@@ -118,11 +184,41 @@ function applyMovement(input) {
 }
 
 get('find').addEventListener('input', event => renderStock(event.target.value));
+get('stock').addEventListener('click', event => {
+  const open = event.target.closest('[data-item-detail]');
+  if (!open) return;
+  detailSku = open.dataset.itemDetail;
+  renderDetail();
+  detail.showModal();
+});
+get('detail-close').addEventListener('click', () => closeDetail());
+detail.addEventListener('cancel', event => {
+  event.preventDefault();
+  closeDetail();
+});
+get('detail-review').addEventListener('click', () => {
+  get('history-item').value = detailSku;
+  historyPage = 0;
+  renderHistory();
+  closeDetail(get('journal-title'));
+});
+get('detail-record').addEventListener('click', () => {
+  get('item').value = detailSku;
+  renderBalance();
+  closeDetail(get('move-title'));
+});
 get('item').addEventListener('change', renderBalance);
-get('history-item').addEventListener('change', renderHistory);
+get('history-item').addEventListener('change', () => {
+  historyPage = 0;
+  renderHistory();
+});
+get('history-newer').addEventListener('click', event => changeHistoryPage(event, -1));
+get('history-older').addEventListener('click', event => changeHistoryPage(event, 1));
 get('export-history').addEventListener('click', () => {
   if (!refreshRegister()) return;
-  const url = URL.createObjectURL(new Blob([movementCsv(filteredMovements())], { type: 'text/csv;charset=utf-8' }));
+  const movements = filteredMovements();
+  if (!movements.length) return;
+  const url = URL.createObjectURL(new Blob([movementCsv(movements)], { type: 'text/csv;charset=utf-8' }));
   const file = document.createElement('a');
   file.href = url;
   file.download = 'stock-movements.csv';
